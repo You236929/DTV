@@ -86,17 +86,46 @@ jobs:
           go install github.com/wailsapp/wails/v3/cmd/wails3@v3.0.0
           echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
 
-      - name: Install Android SDK
-        uses: android-actions/setup-android@v3
+      # 不用 android-actions/setup-android@v3：它内部会执行 `sdkmanager tools`，
+      # 而 tools 包在新版仓库里已经下线（"Failed to find package 'tools'"），
+      # 新版 runner 镜像上会直接失败。ubuntu 镜像自带 SDK，直接复用即可。
+      - name: Configure Android SDK
+        run: |
+          set -e
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          if [ -z "$SDK" ] || [ ! -d "$SDK" ]; then
+            for candidate in /usr/local/lib/android/sdk "$HOME/Android/Sdk"; do
+              if [ -d "$candidate" ]; then SDK="$candidate"; break; fi
+            done
+          fi
+          if [ -z "$SDK" ] || [ ! -d "$SDK" ]; then
+            echo "未找到 Android SDK：runner 镜像未预装，需要先自行安装 cmdline-tools" >&2
+            exit 1
+          fi
+          echo "使用 Android SDK: $SDK"
+          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
+          CT="$(ls -d "$SDK"/cmdline-tools/* 2>/dev/null | sort -V | tail -1)"
+          if [ -n "$CT" ] && [ -x "$CT/bin/sdkmanager" ]; then
+            echo "$CT/bin" >> "$GITHUB_PATH"
+            echo "使用 cmdline-tools: $CT"
+          else
+            echo "$SDK/tools/bin" >> "$GITHUB_PATH"
+          fi
 
       - name: Install Android SDK packages
         run: |
+          set -e
+          # 允许自动接受 license（管道给 sdkmanager --licenses）
+          printf 'y\n%.0s' {1..60} | sdkmanager --licenses > /dev/null 2>&1 || true
           sdkmanager --install \
             "platform-tools" \
             "platforms;android-${ANDROID_API}" \
             "build-tools;${ANDROID_BUILD_TOOLS}" \
             "ndk;${NDK_VERSION}"
-          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/${NDK_VERSION}" >> "$GITHUB_ENV"
+          NDK_DIR="$(ls -d "$ANDROID_HOME"/ndk/"${NDK_VERSION}" 2>/dev/null || ls -d "$ANDROID_HOME"/ndk/* 2>/dev/null | sort -V | tail -1)"
+          echo "ANDROID_NDK_HOME=$NDK_DIR" >> "$GITHUB_ENV"
+          echo "NDK: $NDK_DIR"
 
       - name: Cache Gradle
         uses: actions/cache@v4
