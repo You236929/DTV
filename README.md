@@ -36,7 +36,7 @@
 - 💬 弹幕显示：实时显示直播间弹幕，只显示聊天弹幕，不显示礼物等其他类型弹幕
 - ⭐ 主播收藏：支持收藏喜欢的主播，支持收藏列表手动拖拽排序
 - 🔁 数据同步：支持局域网一键同步或者json文件手动同步，可以与桌面端或者移动端同步数据
-- 📋 支持平台：Mac(Intel+Arm)，Windows(Win7需要自行安装Webview2)，Linux(包括Ubuntu和各类发行版)，Android(7.0+，arm64/x86_64)
+- 📋 支持平台：Mac(Intel+Arm)，Windows(Win7需要自行安装Webview2)，Linux(包括Ubuntu和各类发行版)，Android(7.0+，arm64-v8a / armeabi-v7a / x86_64)
 - 🌓 主题切换：支持明暗主题切换
 
 ## Android 构建
@@ -62,7 +62,9 @@ wails3 task android:run:device        # 第一台连接的实体机
 
 # 发布包：arm64（覆盖绝大多数真机）
 wails3 task android:package
-# 通用包：arm64 + x86_64 打在一个 APK 里
+# 32 位真机（armeabi-v7a）
+wails3 task android:package ARCH=arm
+# 通用包：arm64-v8a + armeabi-v7a + x86_64 打在一个 APK 里
 wails3 task android:package:fat
 ```
 
@@ -85,6 +87,8 @@ APK 默认用 debug keystore 签名，只适合测试分发；上架/正式分�
   导入仍可用系统文件选择器（SAF）。
 - 直播直链与局域网同步走 http，WebView 已放行明文流量；应用清单也声明了
   `INTERNET`、`WAKE_LOCK` 等权限。
+- ABI：默认打 `arm64-v8a`；`android:package:fat` 与 `bundle:fat` 额外包含
+  `armeabi-v7a`（32 位 ARM，`GOARCH=arm GOARM=7`）和 `x86_64`（模拟器）。
 
 ## 软件截图
 

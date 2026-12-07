@@ -124,6 +124,9 @@
   - `build/android/` 是独立的 Gradle 工程（`com.dtv.app`），Go 侧以
     `-buildmode=c-shared` 编成 `libwails.so`，由 `MainActivity` 的 WebView 承载
     前端，走 `WebViewAssetLoader` 进程内提供资源，不额外开端口；
+  - 支持三种 ABI：`arm64-v8a`（默认）、`armeabi-v7a`（32 位 ARM，`GOARCH=arm`
+    + `GOARM=7`，NDK 目标 `armv7a-linux-androideabi`）、`x86_64`（模拟器）；
+    `package:fat` / `bundle:fat` 会把三者打进同一个包；
   - 新增 `android` 任务命名空间（`android:build / package / package:fat /
     run:device / deploy-device`）与 `build/android/scripts/overlaygen`
     （生成注册 Android main 的 Go overlay，不再依赖 wails3 CLI 的这一条子命令）；

@@ -23,8 +23,9 @@ on:
         type: choice
         default: release-fat
         options:
-          - release-fat
+          - release-fat      # arm64-v8a + armeabi-v7a + x86_64
           - release-arm64
+          - release-armv7    # 32 位 armeabi-v7a
           - debug
   push:
     tags:
@@ -148,6 +149,9 @@ jobs:
               ;;
             release-arm64)
               wails3 task android:package
+              ;;
+            release-armv7)
+              wails3 task android:package ARCH=arm
               ;;
             *)
               wails3 task android:package:fat

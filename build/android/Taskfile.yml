@@ -89,6 +89,15 @@ tasks:
             export GOARCH=arm64
             JNI_DIR="arm64-v8a"
             ;;
+          arm|armv7|armeabi-v7a)
+            # 32 位 ARM：Go 用 GOARCH=arm + GOARM=7，NDK 目标三元组是
+            # armv7a-linux-androideabi（注意不是 arm-linux-androideabi）
+            export CC="$TOOLCHAIN/bin/armv7a-linux-androideabi{{.MIN_SDK}}-clang"
+            export CXX="$TOOLCHAIN/bin/armv7a-linux-androideabi{{.MIN_SDK}}-clang++"
+            export GOARCH=arm
+            export GOARM=7
+            JNI_DIR="armeabi-v7a"
+            ;;
           amd64|x86_64)
             export CC="$TOOLCHAIN/bin/x86_64-linux-android{{.MIN_SDK}}-clang"
             export CXX="$TOOLCHAIN/bin/x86_64-linux-android{{.MIN_SDK}}-clang++"
@@ -120,13 +129,17 @@ tasks:
           ARCH: arm64
       - task: compile:go:shared
         vars:
+          ARCH: arm
+      - task: compile:go:shared
+        vars:
           ARCH: amd64
 
   package:
     summary: Packages a production build of the application into a signed release APK
     desc: |
-      Builds for arm64 by default (covers 99%+ of real devices). Set ARCH=amd64
-      for emulator-only APKs, or use package:fat for a universal APK.
+      Builds for arm64 by default. Set ARCH=arm for armeabi-v7a (32-bit
+      devices), ARCH=amd64 for emulator-only APKs, or use package:fat for a
+      universal APK covering arm64-v8a + armeabi-v7a + x86_64.
     deps:
       - task: build
         vars:
@@ -137,12 +150,17 @@ tasks:
 
   package:fat:
     summary: Packages a production build for all architectures (fat APK)
+    desc: arm64-v8a + armeabi-v7a + x86_64
     deps:
       - task: build
         vars:
           PRODUCTION: "true"
           ARCH: arm64
     cmds:
+      - task: compile:go:shared
+        vars:
+          ARCH: arm
+          PRODUCTION: "true"
       - task: compile:go:shared
         vars:
           ARCH: amd64
@@ -164,12 +182,17 @@ tasks:
 
   bundle:fat:
     summary: Packages a production AAB for all architectures
+    desc: arm64-v8a + armeabi-v7a + x86_64
     deps:
       - task: build
         vars:
           PRODUCTION: "true"
           ARCH: arm64
     cmds:
+      - task: compile:go:shared
+        vars:
+          ARCH: arm
+          PRODUCTION: "true"
       - task: compile:go:shared
         vars:
           ARCH: amd64
