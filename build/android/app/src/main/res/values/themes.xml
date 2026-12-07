@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.DTV" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/dtv_accent</item>
+        <item name="colorPrimaryVariant">@color/dtv_accent_dark</item>
+        <item name="colorOnPrimary">@android:color/black</item>
+        <!-- 状态栏 / 导航栏使用与前端一致的深色底，进入 WebView 后无割裂感 -->
+        <item name="android:statusBarColor">@color/dtv_background</item>
+        <item name="android:navigationBarColor">@color/dtv_background</item>
+        <item name="android:windowBackground">@color/dtv_background</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+</resources>

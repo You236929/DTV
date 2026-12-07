@@ -8,7 +8,7 @@ import { WindowControls } from "@/components/shell/WindowControls";
 import { LanSyncModal } from "@/features/sync/LanSyncModal";
 import { cn } from "@/lib/cn";
 import { getTheme, THEMES, type ThemeId } from "@/lib/themes";
-import { isMacOS, openExternalURL, useDesktopOS } from "@/lib/window";
+import { isMacOS, isMobileRuntime, openExternalURL, useDesktopOS } from "@/lib/window";
 import { useTheme } from "@/state/ThemeProvider";
 import styles from "./Navbar.module.css";
 
@@ -46,6 +46,8 @@ export function Navbar() {
   const { theme, setTheme } = useTheme();
   const desktopOS = useDesktopOS();
   const isMac = desktopOS === "darwin" || isMacOS();
+  // 移动端没有窗口按钮，分隔线也不要留（WindowControls 内部同样会自我隐藏）
+  const isAndroidRuntime = desktopOS === "android" || desktopOS === "ios" || isMobileRuntime();
   const [modal, setModal] = useState<ModalKind>(null);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const paletteWrapRef = useRef<HTMLDivElement>(null);
@@ -93,6 +95,7 @@ export function Navbar() {
               onClick={() => openExternalURL("https://github.com/chen-zeong/DTV")}
               aria-label="打开 GitHub 项目"
               title="GitHub 项目"
+              data-mobile-hide="true"
             >
               <Github size={18} strokeWidth={2} />
             </button>
@@ -182,7 +185,7 @@ export function Navbar() {
             </div>
           </div>
 
-          {!isMac && (
+          {!isMac && !isAndroidRuntime && (
             <>
               <span className={styles.divider} aria-hidden="true" />
               <WindowControls />

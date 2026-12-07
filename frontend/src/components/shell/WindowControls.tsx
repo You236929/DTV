@@ -1,6 +1,7 @@
 import {
   closeWindow,
   isMacOS,
+  isMobileRuntime,
   minimiseWindow,
   toggleMaximiseWindow,
   useDesktopOS,
@@ -24,7 +25,8 @@ export function WindowControls({ className }: { className?: string }) {
   const os = useDesktopOS();
   const [maximised, setMaximised] = useWindowMaximised();
 
-  if (os === "darwin" || isMacOS()) return null;
+  // macOS 用系统红绿灯；移动端没有窗口概念，这组按钮一律不显示。
+  if (os === "darwin" || isMacOS() || os === "android" || os === "ios" || isMobileRuntime()) return null;
 
   const onToggleMaximise = () => {
     void toggleMaximiseWindow();

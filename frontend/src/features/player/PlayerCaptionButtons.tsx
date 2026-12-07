@@ -1,5 +1,12 @@
 import { useEffect, useState } from "react";
-import { closeWindow, isMaximised, minimiseWindow, toggleMaximiseWindow, useDesktopOS } from "@/lib/window";
+import {
+  closeWindow,
+  isMaximised,
+  isMobileRuntime,
+  minimiseWindow,
+  toggleMaximiseWindow,
+  useDesktopOS,
+} from "@/lib/window";
 import styles from "./PlayerCaptionButtons.module.css";
 
 /**
@@ -26,8 +33,8 @@ export function PlayerCaptionButtons({ className }: { className?: string }) {
     return () => window.removeEventListener("resize", sync);
   }, []);
 
-  // macOS 全屏有自己的红绿灯，不重复画
-  if (os === "darwin") return null;
+  // macOS 全屏有自己的红绿灯；移动端全屏就是应用本身，不需要窗口按钮
+  if (os === "darwin" || os === "android" || os === "ios" || isMobileRuntime()) return null;
 
   const onToggleMaximise = () => {
     void toggleMaximiseWindow();

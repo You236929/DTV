@@ -6,8 +6,25 @@ import (
 	"path/filepath"
 )
 
+// mobileBase 是移动端（Android / iOS）的应用私有目录。
+//
+// 桌面端靠 os.UserConfigDir / os.UserCacheDir 定位；移动端这两个 API 在
+// Android 上没有可写的 HOME，必须由 main 在启动时通过 SetMobileBase 注入
+// getFilesDir()（Wails 的 application.Mobile.StoragePath()）。
+var mobileBase string
+
+// SetMobileBase 设置移动端私有根目录；传空字符串恢复桌面端行为。
+func SetMobileBase(path string) {
+	mobileBase = path
+}
+
 // ConfigDir 返回 %APPDATA%\DTV（窗口位置、用户配置等可漫游数据）。
+//
+// Android 上退化为 <filesDir>/config（应用私有目录，卸载即清除）。
 func ConfigDir() string {
+	if mobileBase != "" {
+		return filepath.Join(mobileBase, "config")
+	}
 	base, err := os.UserConfigDir()
 	if err != nil || base == "" {
 		base = "."
@@ -16,7 +33,12 @@ func ConfigDir() string {
 }
 
 // LocalAppData 返回 %LOCALAPPDATA%\DTV（缓存、日志、WebView2 数据等本机数据）。
+//
+// Android 上退化为 <filesDir>/cache。
 func LocalAppData() string {
+	if mobileBase != "" {
+		return filepath.Join(mobileBase, "cache")
+	}
 	base, err := os.UserCacheDir()
 	if err != nil || base == "" {
 		base = "."

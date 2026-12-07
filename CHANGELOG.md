@@ -120,6 +120,23 @@
 
 ### 新增
 
+- **Android 目标（首个移动端支持）**：同一个仓库现在可以直接构建 Android APK。
+  - `build/android/` 是独立的 Gradle 工程（`com.dtv.app`），Go 侧以
+    `-buildmode=c-shared` 编成 `libwails.so`，由 `MainActivity` 的 WebView 承载
+    前端，走 `WebViewAssetLoader` 进程内提供资源，不额外开端口；
+  - 新增 `android` 任务命名空间（`android:build / package / package:fat /
+    run:device / deploy-device`）与 `build/android/scripts/overlaygen`
+    （生成注册 Android main 的 Go overlay，不再依赖 wails3 CLI 的这一条子命令）；
+  - Android 专属适配：私有目录改用 `filesDir`（`appdirs.SetMobileBase`）、
+    WebView 放行明文流量并启用 viewport 排版、允许 http 直播直链；
+  - 移动端 UI：顶栏两行化、隐藏侧栏与窗口按钮、内容区安全区留白、弹幕面板
+    改为覆盖式；
+  - 配置导出在移动端改为「写入私有目录 + 系统分享」（SAF 无保存文件能力），
+    JSON 导入仍走系统文件选择器。
+- **Android CI**：新增 `.github/workflows/android.yml`，安装 SDK 35 / NDK
+  26.3 / JDK 21 后构建 debug 与 release-fat APK，tag 推送时自动附到 Release。
+### 新增
+
 - **六套主题配色，同色系日夜成对**：顶栏「主题配色」面板改成 2 列 3 行：
   青柠·夜 / 青柠·日、黑白灰·夜 / 黑白灰·日、琥珀·夜 / 书页·日。
   - 青柠保留 4.x 的默认夜间与旧日间浅色；

@@ -9,11 +9,16 @@ vars:
   # by `wails3 build GOOS=...` (or the GOOS env var) for cross-compilation. The
   # tasks below dispatch to the matching platform Taskfile via this variable.
   GOOS: '{{.GOOS | default OS}}'
+  # Android 包名（与 build/android/app/build.gradle 的 applicationId 保持一致）。
+  # Wails 的 JNI 符号固定在 com.wails.app.* 命名空间，因此只换 applicationId，
+  # 不改 Java 包名。
+  APP_ID: "com.dtv.app"
 
 includes:
   common: ./build/Taskfile.yml
   windows: ./build/windows/Taskfile.yml
   darwin: ./build/darwin/Taskfile.yml
+  android: ./build/android/Taskfile.yml
 
 tasks:
   build:

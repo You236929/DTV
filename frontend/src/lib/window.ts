@@ -53,6 +53,32 @@ export function isMacOS(): boolean {
   return detectDesktopOS() === "darwin";
 }
 
+/**
+ * 是否运行在移动外壳（Android / iOS）里。
+ *
+ * 移动端没有原生标题栏按钮：窗口控制、最大化、双击标题栏都是 no-op，
+ * 这些按钮必须整体隐藏，否则会在手机上留下点不动的假控件。
+ * 判断顺序：原生注入的 environment.OS 最准；预览/降级时看 UA。
+ */
+export function isMobileRuntime(): boolean {
+  if (typeof window === "undefined") return false;
+  const runtimeOS = (window as unknown as {
+    _wails?: { environment?: { OS?: string } };
+  })._wails?.environment?.OS;
+  if (runtimeOS) return runtimeOS === "android" || runtimeOS === "ios";
+  return /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || "");
+}
+
+/** 是否 Android（用于仅移动端生效的交互，如安全区、返回键提示）。 */
+export function isAndroid(): boolean {
+  if (typeof window === "undefined") return false;
+  const runtimeOS = (window as unknown as {
+    _wails?: { environment?: { OS?: string } };
+  })._wails?.environment?.OS;
+  if (runtimeOS) return runtimeOS === "android";
+  return /Android/i.test(navigator.userAgent || "");
+}
+
 async function safe(fn: () => void | Promise<void>): Promise<void> {
   if (!isWailsRuntime()) return;
   try {
@@ -103,7 +129,7 @@ export function useDesktopOS(): string | null {
  *  - 窗口全屏时不处理 —— 全屏下没有「最大化」可切。
  */
 export function installTitlebarDoubleClick(): () => void {
-  if (typeof window === "undefined" || isMacOS()) return () => undefined;
+  if (typeof window === "undefined" || isMacOS() || isMobileRuntime()) return () => undefined;
 
   const onDoubleClick = (event: MouseEvent) => {
     if (event.button !== 0) return;

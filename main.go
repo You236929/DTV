@@ -89,10 +89,16 @@ func saveWindowState(state windowState) {
 /* ---------------------------------------------------------------------- 入口 */
 
 func main() {
+	// 平台适配必须在日志/目录初始化之前：Android 的私有目录由 JNI 提供。
+	initPlatform()
 	closeLog := logging.Setup()
 	defer closeLog()
 
-	state, hasState := loadWindowState()
+	// Android 是单窗口全屏应用：没有可恢复的窗口位置/尺寸，也不写 window.json。
+	state, hasState := windowState{}, false
+	if runtime.GOOS != "android" {
+		state, hasState = loadWindowState()
+	}
 
 	var mainWindow *application.WebviewWindow
 	var saveMu sync.Mutex
@@ -119,6 +125,13 @@ func main() {
 		},
 		Mac: application.MacOptions{
 			ApplicationShouldTerminateAfterLastWindowClosed: true,
+		},
+		// Android：WebView 全屏铺满，禁用手势缩放（前端按 viewport 自适应排版），
+		// 关闭过度滚动回弹，背景色与暗色主题首帧一致。
+		Android: application.AndroidOptions{
+			EnableZoom:        false,
+			DisableOverscroll: true,
+			BackgroundColour:  application.NewRGB(0x0a, 0x0b, 0x0d),
 		},
 		// 崩溃时保留堆栈，方便定位平台接口解析问题（同时写入日志文件）
 		PanicHandler: func(details *application.PanicDetails) {
@@ -313,25 +326,28 @@ func main() {
 		saveMu.Unlock()
 	}
 
-	mainWindow.OnWindowEvent(events.Common.WindowDidMove, func(*application.WindowEvent) {
-		captureNormalBounds()
-		schedulePersist()
-	})
-	mainWindow.OnWindowEvent(events.Common.WindowDidResize, func(*application.WindowEvent) {
-		captureNormalBounds()
-		schedulePersist()
-	})
-	mainWindow.OnWindowEvent(events.Common.WindowClosing, func(*application.WindowEvent) {
-		if persistTimer != nil {
-			persistTimer.Stop()
+	// 窗口几何在 Android 上是有意的 no-op（应用全屏），没有必要监听与落盘。
+	if runtime.GOOS != "android" {
+		mainWindow.OnWindowEvent(events.Common.WindowDidMove, func(*application.WindowEvent) {
+			captureNormalBounds()
+			schedulePersist()
+		})
+		mainWindow.OnWindowEvent(events.Common.WindowDidResize, func(*application.WindowEvent) {
+			captureNormalBounds()
+			schedulePersist()
+		})
+		mainWindow.OnWindowEvent(events.Common.WindowClosing, func(*application.WindowEvent) {
+			if persistTimer != nil {
+				persistTimer.Stop()
+			}
+			persist()
+		})
+
+		windowfix.AttachMaximiseWorkAreaFix(mainWindow)
+
+		if maximised {
+			mainWindow.Maximise()
 		}
-		persist()
-	})
-
-	windowfix.AttachMaximiseWorkAreaFix(mainWindow)
-
-	if maximised {
-		mainWindow.Maximise()
 	}
 
 	slog.Info("DTV 启动", "config", appdirs.ConfigDir())

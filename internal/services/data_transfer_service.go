@@ -2,12 +2,16 @@
 package services
 
 import (
+	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
+
+	"dtv/internal/appdirs"
 )
 
 // DataTransferFile 是原生文件对话框的返回结果。
@@ -82,6 +86,12 @@ func (s *DataTransferService) SaveExportJSONFile(content string, suggestedName s
 		name += ".json"
 	}
 
+	// Android 的 SAF 只返回目录树 URI，Wails 的保存对话框在移动端不可用，
+	// 改为写入应用私有目录并调起系统分享面板（见 saveExportMobile）。
+	if runtime.GOOS == "android" || runtime.GOOS == "ios" {
+		return saveExportMobile(name, content)
+	}
+
 	path, err := func() (string, error) {
 		dialog := app.Dialog.SaveFile()
 		dialog.SetOptions(&application.SaveFileDialogOptions{Title: "导出 DTV 配置"})
@@ -110,5 +120,35 @@ func (s *DataTransferService) SaveExportJSONFile(content string, suggestedName s
 	return &DataTransferFile{
 		Name: filepath.Base(path),
 		Path: path,
+	}, nil
+}
+
+// saveExportMobile 是移动端的导出实现。
+//
+// 移动端没有「选一个路径写文件」的能力（Android 的 Storage Access Framework
+// 只给 tree URI，iOS 只给沙盒），因此：
+//  1. 配置文本落到 <私有目录>/config/exports/<name>；
+//  2. 同时把 JSON 文本交给系统分享面板，用户可以直接发到另一台设备
+//     （微信/邮件/隔空投送），这也正是“手动同步”的实际用法。
+func saveExportMobile(name, content string) (*DataTransferFile, error) {
+	dir := appdirs.Ensure(filepath.Join(appdirs.ConfigDir(), "exports"))
+	path := filepath.Join(dir, name)
+	if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
+		return nil, fmt.Errorf("写入配置文件失败：%w", err)
+	}
+
+	payload, err := json.Marshal(map[string]string{
+		"text":     "DTV 配置（可在另一台设备导入）\n" + content,
+		"filename": name,
+	})
+	if err == nil {
+		// 分享是尽力而为：即使分享面板不可用，文件也已经落盘。
+		application.Mobile.Share(string(payload))
+	}
+
+	return &DataTransferFile{
+		Name:    name,
+		Path:    path,
+		Content: content,
 	}, nil
 }

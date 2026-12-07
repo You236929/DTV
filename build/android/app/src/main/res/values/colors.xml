@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 与前端 --bg-primary / 强调色对齐，避免启动闪白 -->
+    <color name="dtv_background">#0A0B0D</color>
+    <color name="dtv_accent">#7ED957</color>
+    <color name="dtv_accent_dark">#5FB93C</color>
+    <color name="white">#FFFFFFFF</color>
+    <color name="black">#FF000000</color>
+</resources>
